@@ -5,20 +5,35 @@ Supplementary Table 4: number of factors to retain (EFA sample, n = 414, 31 item
   2. Optimal coordinates (Raiche et al., 2013): a non-graphical scree test. Each eigenvalue is compared
      with the value predicted by a straight line through the next eigenvalue and the last eigenvalue;
      factors are retained while observed > predicted (and observed > random eigenvalue).
-Run: put sample_828.csv in the same folder and run  python Factor_retention_SuppTable4.py
-Needs: pip install numpy pandas openpyxl
+Run: put WhatInfluencedYou.xlsx in the same folder and run  python Factor_retention_SuppTable4.py
+Needs: pip install numpy pandas openpyxl scikit-learn
 """
 import numpy as np
 import pandas as pd
+from sklearn.model_selection import train_test_split
 
-# ---- data: EFA half of the validation sample ----
-d = pd.read_csv("sample_828.csv")
-ITEMS = [c for c in d.columns if c.startswith(("BB_", "SN_", "PB_")) or c == "Selfesteem"]   # 31 items
-X = d.loc[d["split"] == "EFA", ITEMS].to_numpy(float)
+# ---- 1. Data: validation sample = first 828 responses (by timestamp) ----
+raw = pd.read_excel("WhatInfluencedYou.xlsx")
+raw = raw.sort_values(raw.columns[0], kind="stable").reset_index(drop=True).iloc[:828]
+ITEMS = ['BB_ToU','BB_AcademicReputation','BB_ProgramOffered','BB_CourseCurriculum','BB_CulturalExperience',
+         'BB_Facilities_resources','BB_SafetyCampus','BB_DressCode','BB_Infrastructure','BB_FacultyProfile',
+         'BB_Discipline','BB_CareerOpportunities','BB_HS','SN_Family','SN_Friends','SN_Seniors','SN_RelativesNeighbors',
+         'SN_Teachers','SN_SameBehaviour','Selfesteem','PB_ScholarshipAvailability','PB_UniversityTeamGuidance',
+         'PB_LanguageSpoken','PB_AccomodationCostofLiving','PB_SafetyinCampus','PB_UniversitylocatedCity','PB_CourseFee',
+         'PB_Ranking','PB_ReputationBrand','PB_AvailabilityofCourse','PB_NearbytoHome']
+response_map = {'Very Unimportant': 1, 'Unimportant': 2, 'Neutral': 3, 'Important': 4, 'Very Important': 5,
+                'No Influence at all': 1, 'Very little Influence': 2, 'Moderate Influence': 3,
+                'Significant Influence': 4, 'Extreme Influence': 5}
+df1 = raw.iloc[:, 47:78].copy(); df1.columns = ITEMS
+df1 = df1.replace(response_map).astype(float)
+
+# ---- 2. Same split as the EFA and CFA scripts; factor retention uses the EFA half (31 items) ----
+efa_data, cfa_data = train_test_split(df1, test_size=0.5, random_state=42)
+X = efa_data.to_numpy(float)
 n, p = X.shape
 print(f"EFA sample: n = {n}, items = {p}")
 
-# ---- observed eigenvalues of the correlation matrix ----
+# ---- 3. Observed eigenvalues of the correlation matrix ----
 observed = np.sort(np.linalg.eigvalsh(np.corrcoef(X, rowvar=False)))[::-1]
 
 # ---- 1. Parallel analysis: 500 random normal datasets of the same size ----
